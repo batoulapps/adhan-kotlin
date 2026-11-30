@@ -14,6 +14,8 @@ import com.batoulapps.adhan2.model.Rounding
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
@@ -188,6 +190,16 @@ class SunnahTimesTest {
     // The exact last third falls 20 seconds past the minute on this date,
     // so rounding up and rounding to the nearest minute disagree.
     assertNotEquals(roundedMinute(upLastThird, Rounding.NEAREST).toUtcInstant(), upSunnah.lastThirdOfTheNight)
+  }
+
+  @Test
+  fun testTimeZoneCarriedIntoSunnahTimes() {
+    // Nuku'alofa, Tonga keeps UTC+13 at 175°W
+    val tonga = UtcOffset(hours = 13).asTimeZone()
+    val coordinates = Coordinates(-21.1368, -175.2011, tonga)
+    val prayerTimes = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    val sunnahTimes = SunnahTimes(prayerTimes)
+    assertEquals(LocalDateTime(2027, 11, 12, 23, 45), sunnahTimes.middleOfTheNight.toLocalDateTime(tonga))
   }
 
   private fun stringifyAtTimezone(time: Instant, zoneId: String): String {

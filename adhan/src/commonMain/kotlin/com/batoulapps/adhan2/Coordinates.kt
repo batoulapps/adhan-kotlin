@@ -1,11 +1,20 @@
 package com.batoulapps.adhan2
 
+import kotlinx.datetime.TimeZone
+import kotlin.jvm.JvmOverloads
+
 /**
  * Coordinates representing a particular place
+ *
+ * @property latitude degrees, between -90 and 90
+ * @property longitude degrees, between -180 and 180
+ * @property timeZone the location's time zone. Needed for places near the International
+ * Date Line, which otherwise may get the previous or next day's times.
  */
-class Coordinates(
+class Coordinates @JvmOverloads constructor(
   val latitude: Double,
-  val longitude: Double
+  val longitude: Double,
+  val timeZone: TimeZone? = null
 ) {
 
   init {

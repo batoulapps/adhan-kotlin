@@ -11,6 +11,7 @@ import com.batoulapps.adhan2.internal.Astronomical.approximateTransit
 import com.batoulapps.adhan2.internal.Astronomical.ascendingLunarNodeLongitude
 import com.batoulapps.adhan2.internal.Astronomical.correctedHourAngle
 import com.batoulapps.adhan2.internal.Astronomical.correctedTransit
+import com.batoulapps.adhan2.internal.Astronomical.expectedTransit
 import com.batoulapps.adhan2.internal.Astronomical.interpolate
 import com.batoulapps.adhan2.internal.Astronomical.interpolateAngles
 import com.batoulapps.adhan2.internal.Astronomical.meanLunarLongitude
@@ -25,6 +26,7 @@ import com.batoulapps.adhan2.internal.CalendricalHelper.julianCentury
 import com.batoulapps.adhan2.internal.CalendricalHelper.julianDay
 import com.batoulapps.adhan2.internal.DoubleUtil.unwindAngle
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.UtcOffset
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -159,6 +161,32 @@ class AstronomicalTest {
       }
       previousTime = time
     }
+  }
+
+  @Test
+  fun testExpectedTransitFromLongitude() {
+    // Returned as a fraction of the UTC day; compare in hours.
+    assertEquals(12.0, expectedTransit(0.0) * 24, 0.01)
+    assertEquals(17.0, expectedTransit(-75.0) * 24, 0.01)
+    assertEquals(0.0, expectedTransit(180.0) * 24, 0.01)
+    assertEquals(0.0, expectedTransit(-180.0) * 24, 0.01)
+    assertEquals(23.68, expectedTransit(-175.2) * 24, 0.01)
+  }
+
+  @Test
+  fun testExpectedTransitMovesOntoLocalDate() {
+    // Tonga (UTC+13, 175.2°W): noon is the previous UTC day.
+    assertEquals(-0.32, expectedTransit(-175.2, UtcOffset(hours = 13)) * 24, 0.01)
+    // Shemya (UTC-10, 174.15°E): noon is the next UTC day.
+    assertEquals(24.39, expectedTransit(174.15, UtcOffset(hours = -10)) * 24, 0.01)
+  }
+
+  @Test
+  fun testExpectedTransitUnchangedWhenOffsetAgreesWithLongitude() {
+    assertEquals(23.38, expectedTransit(-170.7, UtcOffset(hours = -11)) * 24, 0.01) // Pago Pago
+    assertEquals(0.1, expectedTransit(178.5, UtcOffset(hours = 12)) * 24, 0.01) // Suva
+    assertEquals(17.0, expectedTransit(-75.0, UtcOffset(hours = -5)) * 24, 0.01) // New York
+    assertEquals(12.0, expectedTransit(0.0, UtcOffset.ZERO) * 24, 0.01)
   }
 
   @Test

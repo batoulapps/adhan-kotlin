@@ -28,7 +28,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -565,5 +568,39 @@ class PrayerTimesTest {
       val difference = (p.asr - Instant.parse(reference)).inWholeMilliseconds
       assertTrue(abs(difference) <= 5_000, "Asr on $date was ${difference}ms from the reference")
     }
+  }
+
+  @Test
+  fun testTimeZoneEastOfDateLine() {
+    // Nuku'alofa, Tonga keeps UTC+13 at 175°W
+    val tonga = UtcOffset(hours = 13).asTimeZone()
+    val coordinates = Coordinates(-21.1368, -175.2011, tonga)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 4, 33), p.fajr.toLocalDateTime(tonga))
+    assertEquals(LocalDateTime(2027, 11, 12, 12, 26), p.dhuhr.toLocalDateTime(tonga))
+    assertEquals(LocalDateTime(2027, 11, 12, 20, 12), p.isha.toLocalDateTime(tonga))
+  }
+
+  @Test
+  fun testTimeZoneWestOfDateLine() {
+    // Shemya, Alaska keeps UTC-10 at 174°E
+    val adak = UtcOffset(hours = -10).asTimeZone()
+    val coordinates = Coordinates(52.72, 174.11, adak)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 7, 41), p.fajr.toLocalDateTime(adak))
+    assertEquals(LocalDateTime(2027, 11, 12, 14, 9), p.dhuhr.toLocalDateTime(adak))
+    assertEquals(LocalDateTime(2027, 11, 12, 20, 27), p.isha.toLocalDateTime(adak))
+  }
+
+  @Test
+  fun testTimeZoneUnchangedWhenLongitudeGivesTheRightDay() {
+    // Pago Pago, American Samoa keeps UTC-11 at 170°W
+    val samoa = UtcOffset(hours = -11).asTimeZone()
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2027, 11, 12)
+    val withTimeZone = PrayerTimes(Coordinates(-14.28, -170.7, samoa), date, params)
+    val withoutTimeZone = PrayerTimes(Coordinates(-14.28, -170.7), date, params)
+    assertEquals(withoutTimeZone.dhuhr, withTimeZone.dhuhr)
+    assertEquals(LocalDateTime(2027, 11, 12, 12, 8), withTimeZone.dhuhr.toLocalDateTime(samoa))
   }
 }

@@ -7,6 +7,10 @@ import com.batoulapps.adhan2.internal.Astronomical.approximateTransit
 import com.batoulapps.adhan2.internal.Astronomical.correctedHourAngle
 import com.batoulapps.adhan2.internal.Astronomical.correctedTransit
 import com.batoulapps.adhan2.internal.Astronomical.interpolate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.offsetAt
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.tan
@@ -27,9 +31,13 @@ class SolarTime(date: DateComponents, coordinates: Coordinates) {
     prevSolar = SolarCoordinates(julianDate - 1)
     solar = SolarCoordinates(julianDate)
     nextSolar = SolarCoordinates(julianDate + 1)
+    // The offset only selects the local day, so looking it up at 0h UTC is enough
+    val utcOffset = coordinates.timeZone?.offsetAt(
+      LocalDate(date.year, date.month, date.day).atStartOfDayIn(TimeZone.UTC)
+    )
     approximateTransit = approximateTransit(
       coordinates.longitude,
-      solar.apparentSiderealTime, solar.rightAscension
+      solar.apparentSiderealTime, solar.rightAscension, utcOffset
     )
     val solarAltitude = -50.0 / 60.0
     observer = coordinates
