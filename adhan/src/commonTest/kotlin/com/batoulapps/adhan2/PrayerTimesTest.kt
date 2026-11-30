@@ -341,6 +341,21 @@ class PrayerTimesTest {
 
     val coords2 = Coordinates(latitude = 48.983226, longitude = -3.216649)
     assertEquals(SEVENTH_OF_THE_NIGHT, HighLatitudeRule.recommendedFor(coords2))
+
+    // Southern latitudes are measured by their distance from the equator too
+    mapOf(
+      -54.8019 to SEVENTH_OF_THE_NIGHT, // Ushuaia
+      -53.1638 to SEVENTH_OF_THE_NIGHT, // Punta Arenas
+      -48.983226 to SEVENTH_OF_THE_NIGHT,
+      -45.8788 to MIDDLE_OF_THE_NIGHT, // Dunedin
+      -6.2088 to MIDDLE_OF_THE_NIGHT, // Jakarta
+      48.0 to MIDDLE_OF_THE_NIGHT,
+      -48.0 to MIDDLE_OF_THE_NIGHT,
+      48.0001 to SEVENTH_OF_THE_NIGHT,
+      -48.0001 to SEVENTH_OF_THE_NIGHT
+    ).forEach { (latitude, expected) ->
+      assertEquals(expected, HighLatitudeRule.recommendedFor(Coordinates(latitude, 0.0)), "latitude $latitude")
+    }
   }
 
   @Test

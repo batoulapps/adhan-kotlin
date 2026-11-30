@@ -1,5 +1,7 @@
 package com.batoulapps.adhan2
 
+import kotlin.math.abs
+
 /**
  * Rules for dealing with Fajr and Isha at places with high latitudes
  */
@@ -23,8 +25,12 @@ enum class HighLatitudeRule {
   TWILIGHT_ANGLE;
 
   companion object {
+    /**
+     * Returns the recommended rule for the given location, based on its distance from the
+     * equator in either hemisphere.
+     */
     fun recommendedFor(coordinates: Coordinates): HighLatitudeRule {
-      return if (coordinates.latitude > 48.0) {
+      return if (abs(coordinates.latitude) > 48.0) {
         HighLatitudeRule.SEVENTH_OF_THE_NIGHT
       } else {
         HighLatitudeRule.MIDDLE_OF_THE_NIGHT
