@@ -4,13 +4,12 @@ import com.batoulapps.adhan2.Coordinates
 import com.batoulapps.adhan2.internal.DoubleUtil.closestAngle
 import com.batoulapps.adhan2.internal.DoubleUtil.normalizeWithBound
 import com.batoulapps.adhan2.internal.DoubleUtil.unwindAngle
-import kotlinx.datetime.UtcOffset
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.sin
 
 /**
@@ -196,42 +195,25 @@ internal object Astronomical {
   }
 
   /**
-   * Rough transit time as a fraction of the UTC day. Without a UTC offset this is based
-   * on the longitude alone. The longitude can't tell which side of the date line a
-   * location keeps its calendar on, so with an offset the estimate is moved onto the
-   * location's local date (e.g. a day earlier in Tonga).
-   * @param L the longitude
-   * @param utcOffset the location's offset from UTC
-   * @return the expected transit
-   */
-  fun expectedTransit(L: Double, utcOffset: UtcOffset? = null): Double {
-    val fromLongitude = normalizeWithBound((12.0 - L / 15.0) / 24.0, 1.0)
-    utcOffset ?: return fromLongitude
-    return fromLongitude - floor(fromLongitude + utcOffset.totalSeconds / 86_400.0)
-  }
-
-  /**
-   * Return the approximate transit
+   * Return the approximate transit nearest a given time
    * @param L the longitude
    * @param Θ0 the sidereal time
    * @param α2 the right ascension
-   * @param utcOffset the location's offset from UTC, used to pick the local date
-   * @return the approximate transit
+   * @param near the time to look around, as a fraction of the UTC day. Defaults to
+   * local mean noon.
+   * @return the approximate transit as a fraction of the UTC day. It can fall outside
+   * 0 to 1 when the transit nearest [near] is on the previous or next UTC day.
    */
-  fun approximateTransit(L: Double, Θ0: Double, α2: Double, utcOffset: UtcOffset? = null): Double {
+  fun approximateTransit(
+    L: Double,
+    Θ0: Double,
+    α2: Double,
+    near: Double = normalizeWithBound((12.0 - L / 15.0) / 24.0, 1.0)
+  ): Double {
     /* Equation from page Astronomical Algorithms 102 */
     val Lw = L * -1
     val m0 = normalizeWithBound((α2 + Lw - Θ0) / 360, 1.0)
-    // For locations near the International Date Line, normalizeWithBound can produce
-    // an m0 for the wrong calendar date.  We detect this by comparing m0 to a
-    // generalized transit time based on the longitude If they differ by more than
-    // half a day, m0 is off by one cycle and we adjust in the correct direction.
-    val expectedTransit = expectedTransit(L, utcOffset)
-    return when {
-      m0 - expectedTransit > 0.5 -> m0 - 1.0
-      expectedTransit - m0 > 0.5 -> m0 + 1.0
-      else -> m0
-    }
+    return m0 + round(near - m0)
   }
 
   /**

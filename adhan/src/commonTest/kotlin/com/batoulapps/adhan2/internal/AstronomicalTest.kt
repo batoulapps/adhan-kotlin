@@ -11,7 +11,6 @@ import com.batoulapps.adhan2.internal.Astronomical.approximateTransit
 import com.batoulapps.adhan2.internal.Astronomical.ascendingLunarNodeLongitude
 import com.batoulapps.adhan2.internal.Astronomical.correctedHourAngle
 import com.batoulapps.adhan2.internal.Astronomical.correctedTransit
-import com.batoulapps.adhan2.internal.Astronomical.expectedTransit
 import com.batoulapps.adhan2.internal.Astronomical.interpolate
 import com.batoulapps.adhan2.internal.Astronomical.interpolateAngles
 import com.batoulapps.adhan2.internal.Astronomical.meanLunarLongitude
@@ -109,7 +108,7 @@ class AstronomicalTest {
     lateinit var previousTime: SolarTime
     val coordinates = Coordinates(35 + 47.0 / 60.0, -78 - 39.0 / 60.0)
     for (i in 0..364) {
-      val time = SolarTime(
+      val time = SolarTime.forDate(
         TestUtils.makeDateWithOffset(2016, 1, 1, i, DateTimeUnit.DAY), coordinates
       )
 
@@ -151,7 +150,7 @@ class AstronomicalTest {
     lateinit var previousTime: SolarTime
     val coordinates = Coordinates(42.74674252600066, 177.2401196144623)
     for (i in 0..364) {
-      val time = SolarTime(
+      val time = SolarTime.forDate(
         TestUtils.makeDateWithOffset(2025, 11, 1, i, DateTimeUnit.DAY), coordinates
       )
       if (i > 0) {
@@ -161,32 +160,6 @@ class AstronomicalTest {
       }
       previousTime = time
     }
-  }
-
-  @Test
-  fun testExpectedTransitFromLongitude() {
-    // Returned as a fraction of the UTC day; compare in hours.
-    assertEquals(12.0, expectedTransit(0.0) * 24, 0.01)
-    assertEquals(17.0, expectedTransit(-75.0) * 24, 0.01)
-    assertEquals(0.0, expectedTransit(180.0) * 24, 0.01)
-    assertEquals(0.0, expectedTransit(-180.0) * 24, 0.01)
-    assertEquals(23.68, expectedTransit(-175.2) * 24, 0.01)
-  }
-
-  @Test
-  fun testExpectedTransitMovesOntoLocalDate() {
-    // Tonga (UTC+13, 175.2°W): noon is the previous UTC day.
-    assertEquals(-0.32, expectedTransit(-175.2, UtcOffset(hours = 13)) * 24, 0.01)
-    // Shemya (UTC-10, 174.15°E): noon is the next UTC day.
-    assertEquals(24.39, expectedTransit(174.15, UtcOffset(hours = -10)) * 24, 0.01)
-  }
-
-  @Test
-  fun testExpectedTransitUnchangedWhenOffsetAgreesWithLongitude() {
-    assertEquals(23.38, expectedTransit(-170.7, UtcOffset(hours = -11)) * 24, 0.01) // Pago Pago
-    assertEquals(0.1, expectedTransit(178.5, UtcOffset(hours = 12)) * 24, 0.01) // Suva
-    assertEquals(17.0, expectedTransit(-75.0, UtcOffset(hours = -5)) * 24, 0.01) // New York
-    assertEquals(12.0, expectedTransit(0.0, UtcOffset.ZERO) * 24, 0.01)
   }
 
   @Test
@@ -239,7 +212,7 @@ class AstronomicalTest {
      * http://aa.usno.navy.mil/rstt/onedaytable?form=1&ID=AA&year=2015&month=7&day=12&state=NC&place=raleigh
      */
     val coordinates = Coordinates(35 + 47.0 / 60.0, -78 - 39.0 / 60.0)
-    val solar = SolarTime(DateComponents(2015, 7, 12), coordinates)
+    val solar = SolarTime.forDate(DateComponents(2015, 7, 12), coordinates)
     val transit = solar.transit
     val sunrise = solar.sunrise
     val sunset = solar.sunset
@@ -275,7 +248,7 @@ class AstronomicalTest {
       Case(Coordinates(55.8642, -4.2518), DateComponents(2028, 8, 9), -18.0, true, "2028-08-09T23:35:54.924Z")
     )
     for (case in cases) {
-      val solar = SolarTime(case.date, case.coordinates)
+      val solar = SolarTime.forDate(case.date, case.coordinates)
       val hours = solar.timeForSolarAngle(case.angle, case.afterTransit)
       val midnight = Instant.parse(
         "${case.date.year}-${TestUtils.pad(case.date.month)}-${TestUtils.pad(case.date.day)}T00:00:00Z"
@@ -299,8 +272,8 @@ class AstronomicalTest {
     val coordinates = Coordinates( /* latitude */
       20 + 7.0 / 60.0,  /* longitude */-155.0 - 34.0 / 60.0
     )
-    val day1solar = SolarTime(DateComponents(2015, 4,  /* day */2), coordinates)
-    val day2solar = SolarTime(DateComponents(2015, 4, 3), coordinates)
+    val day1solar = SolarTime.forDate(DateComponents(2015, 4,  /* day */2), coordinates)
+    val day2solar = SolarTime.forDate(DateComponents(2015, 4, 3), coordinates)
     val day1 = day1solar.sunrise
     val day2 = day2solar.sunrise
     assertEquals("16:15", timeString(day1))

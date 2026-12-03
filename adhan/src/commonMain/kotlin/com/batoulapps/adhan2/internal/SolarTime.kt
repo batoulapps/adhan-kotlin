@@ -7,18 +7,40 @@ import com.batoulapps.adhan2.internal.Astronomical.approximateTransit
 import com.batoulapps.adhan2.internal.Astronomical.correctedHourAngle
 import com.batoulapps.adhan2.internal.Astronomical.correctedTransit
 import com.batoulapps.adhan2.internal.Astronomical.interpolate
+import com.batoulapps.adhan2.data.TimeComponents
+import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.number
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.tan
 
-class SolarTime(date: DateComponents, coordinates: Coordinates) {
+/**
+ * The sun's transit, rising and setting for one solar day at a location. Times are in
+ * hours from 0h UTC on [baseDate].
+ *
+ * Use [forDate] to get the solar day for a calendar date, and [next] for the day after.
+ *
+ * @param anchor a moment near this solar day's transit. The transit nearest to it is used.
+ */
+internal class SolarTime private constructor(
+  private val anchor: Instant,
+  coordinates: Coordinates
+) {
   val transit: Double
   val sunrise: Double
   val sunset: Double
+
+  /** The UTC date that the hours in this class are measured from */
+  val baseDate: DateComponents
 
   private val observer: Coordinates
   private val solar: SolarCoordinates
@@ -27,17 +49,16 @@ class SolarTime(date: DateComponents, coordinates: Coordinates) {
   private val approximateTransit: Double
 
   init {
-    val julianDate = CalendricalHelper.julianDay(date.year, date.month, date.day)
+    val utc = anchor.toLocalDateTime(TimeZone.UTC)
+    baseDate = DateComponents(utc.year, utc.month.number, utc.day)
+    val julianDate = CalendricalHelper.julianDay(utc.year, utc.month.number, utc.day)
     prevSolar = SolarCoordinates(julianDate - 1)
     solar = SolarCoordinates(julianDate)
     nextSolar = SolarCoordinates(julianDate + 1)
-    // The offset only selects the local day, so looking it up at 0h UTC is enough
-    val utcOffset = coordinates.timeZone?.offsetAt(
-      LocalDate(date.year, date.month, date.day).atStartOfDayIn(TimeZone.UTC)
-    )
     approximateTransit = approximateTransit(
       coordinates.longitude,
-      solar.apparentSiderealTime, solar.rightAscension, utcOffset
+      solar.apparentSiderealTime, solar.rightAscension,
+      near = utc.time.toNanosecondOfDay() / 86_400e9
     )
     val solarAltitude = -50.0 / 60.0
     observer = coordinates
@@ -59,6 +80,16 @@ class SolarTime(date: DateComponents, coordinates: Coordinates) {
       prevSolar.declination, nextSolar.declination
     )
   }
+
+  /** The following solar day */
+  fun next(): SolarTime = SolarTime(anchor + 1.days, observer)
+
+  /** The local date of this solar day, used for seasonal adjustments */
+  val localDate: LocalDate get() = anchor.toLocalDateTime(zone(observer)).date
+
+  /** Converts hours from this class to a UTC date and time */
+  fun dateTime(hours: Double): LocalDateTime? =
+    TimeComponents.fromDouble(hours)?.dateComponents(baseDate)
 
   fun timeForSolarAngle(angle: Double, afterTransit: Boolean): Double {
     return correctedHourAngle(
@@ -104,5 +135,25 @@ class SolarTime(date: DateComponents, coordinates: Coordinates) {
     }
 
     return result
+  }
+
+  companion object {
+    /**
+     * The solar day for [date] at the location. This is the only place a calendar date
+     * is used: it becomes local noon in the location's time zone, through the calendar
+     * library. A date the time zone skipped moves to the next date, and a repeated date
+     * gives its first occurrence.
+     */
+    fun forDate(date: DateComponents, coordinates: Coordinates): SolarTime {
+      val localNoon = LocalDateTime(date.year, date.month, date.day, 12, 0)
+      return SolarTime(localNoon.toInstant(zone(coordinates)), coordinates)
+    }
+
+    /**
+     * Without a time zone the location keeps local mean time, which is what the
+     * longitude alone implies.
+     */
+    private fun zone(coordinates: Coordinates): TimeZone = coordinates.timeZone
+      ?: FixedOffsetTimeZone(UtcOffset(seconds = (coordinates.longitude * 240).roundToInt()))
   }
 }
