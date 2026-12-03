@@ -603,4 +603,40 @@ class PrayerTimesTest {
     assertEquals(withoutTimeZone.dhuhr, withTimeZone.dhuhr)
     assertEquals(LocalDateTime(2027, 11, 12, 12, 8), withTimeZone.dhuhr.toLocalDateTime(samoa))
   }
+
+  @Test
+  fun testTimeZoneFarFromSolarTimeKeepsTheRequestedDate() {
+    // Solar noon at 179°E is just before midnight UTC
+    val coordinates = Coordinates(0.0, 179.0, TimeZone.UTC)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 23, 49), p.dhuhr.toLocalDateTime(TimeZone.UTC))
+  }
+
+  @Test
+  fun testLongitudeMinus180WithoutTimeZoneIsWestOfDateLine() {
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2027, 11, 12)
+    val minus180 = PrayerTimes(Coordinates(0.0, -180.0), date, params)
+    val minus179 = PrayerTimes(Coordinates(0.0, -179.999), date, params)
+    assertEquals(minus179.dhuhr, minus180.dhuhr)
+    assertEquals(
+      LocalDateTime(2027, 11, 12, 11, 45),
+      minus180.dhuhr.toLocalDateTime(UtcOffset(hours = -12).asTimeZone())
+    )
+  }
+
+  @Test
+  fun testTimeZoneWithMidnightDaylightSavingChange() {
+    // Havana moved its clocks from 00:00 to 01:00 on March 8, 2026
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2026, 3, 8)
+    val withTimeZone = PrayerTimes(Coordinates(23.1136, -82.3666, TimeZone.of("America/Havana")), date, params)
+    val withoutTimeZone = PrayerTimes(Coordinates(23.1136, -82.3666), date, params)
+    assertEquals(withoutTimeZone.fajr, withTimeZone.fajr)
+    assertEquals(withoutTimeZone.sunrise, withTimeZone.sunrise)
+    assertEquals(withoutTimeZone.dhuhr, withTimeZone.dhuhr)
+    assertEquals(withoutTimeZone.asr, withTimeZone.asr)
+    assertEquals(withoutTimeZone.maghrib, withTimeZone.maghrib)
+    assertEquals(withoutTimeZone.isha, withTimeZone.isha)
+  }
 }

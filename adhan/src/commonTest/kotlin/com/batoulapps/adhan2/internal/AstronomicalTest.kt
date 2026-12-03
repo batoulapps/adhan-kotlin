@@ -163,6 +163,16 @@ class AstronomicalTest {
   }
 
   @Test
+  fun testApproximateTransitNearestToGivenTime() {
+    // With these values the transit falls at 0.98 of the UTC day
+    assertEquals(0.98, approximateTransit(0.0, 0.0, 352.8, near = 0.6), 0.0001)
+    // Near the start of the day, the previous day's transit is nearer
+    assertEquals(-0.02, approximateTransit(0.0, 0.0, 352.8, near = 0.01), 0.0001)
+    // Near the end of the day, the next day's transit is nearer
+    assertEquals(1.02, approximateTransit(0.0, 0.0, 7.2, near = 0.99), 0.0001)
+  }
+
+  @Test
   fun testAltitudeOfCelestialBody() {
     val φ = 38 + 55 / 60.0 + 17.0 / 3600
     val δ = -6 - 43 / 60.0 - 11.61 / 3600
