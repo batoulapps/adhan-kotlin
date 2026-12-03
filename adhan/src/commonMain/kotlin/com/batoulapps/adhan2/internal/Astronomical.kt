@@ -195,25 +195,25 @@ internal object Astronomical {
   }
 
   /**
-   * Return the approximate transit nearest a given time
+   * Return the approximate transit nearest the expected transit
    * @param L the longitude
    * @param Θ0 the sidereal time
    * @param α2 the right ascension
-   * @param near the time to look around, as a fraction of the UTC day. Defaults to
-   * local mean noon.
+   * @param expectedTransit when the transit is expected, as a fraction of the UTC day.
+   * Defaults to local mean noon.
    * @return the approximate transit as a fraction of the UTC day. It can fall outside
-   * 0 to 1 when the transit nearest [near] is on the previous or next UTC day.
+   * 0 to 1 when the transit nearest [expectedTransit] is on the previous or next UTC day.
    */
   fun approximateTransit(
     L: Double,
     Θ0: Double,
     α2: Double,
-    near: Double = normalizeWithBound((12.0 - L / 15.0) / 24.0, 1.0)
+    expectedTransit: Double = normalizeWithBound((12.0 - L / 15.0) / 24.0, 1.0)
   ): Double {
     /* Equation from page Astronomical Algorithms 102 */
     val Lw = L * -1
     val m0 = normalizeWithBound((α2 + Lw - Θ0) / 360, 1.0)
-    return m0 + round(near - m0)
+    return m0 + round(expectedTransit - m0)
   }
 
   /**

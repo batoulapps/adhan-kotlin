@@ -163,13 +163,13 @@ class AstronomicalTest {
   }
 
   @Test
-  fun testApproximateTransitNearestToGivenTime() {
+  fun testApproximateTransitNearestToExpectedTransit() {
     // With these values the transit falls at 0.98 of the UTC day
-    assertEquals(0.98, approximateTransit(0.0, 0.0, 352.8, near = 0.6), 0.0001)
+    assertEquals(0.98, approximateTransit(0.0, 0.0, 352.8, expectedTransit = 0.6), 0.0001)
     // Near the start of the day, the previous day's transit is nearer
-    assertEquals(-0.02, approximateTransit(0.0, 0.0, 352.8, near = 0.01), 0.0001)
+    assertEquals(-0.02, approximateTransit(0.0, 0.0, 352.8, expectedTransit = 0.01), 0.0001)
     // Near the end of the day, the next day's transit is nearer
-    assertEquals(1.02, approximateTransit(0.0, 0.0, 7.2, near = 0.99), 0.0001)
+    assertEquals(1.02, approximateTransit(0.0, 0.0, 7.2, expectedTransit = 0.99), 0.0001)
   }
 
   @Test

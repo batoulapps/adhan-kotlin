@@ -613,6 +613,29 @@ class PrayerTimesTest {
   }
 
   @Test
+  fun testNextDayWhenTimeZoneIsFarFromSolarTime() {
+    // Solar noon is about 12 hours from local noon, so the transit nearest local noon
+    // could be on either side of it. The next day should still be the next transit.
+    val coordinates = Coordinates(0.0, 179.0, TimeZone.UTC)
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    PrayerTimes(coordinates, DateComponents(2027, 12, 17), params)
+    val dec16 = PrayerTimes(coordinates, DateComponents(2027, 12, 16), params)
+    assertEquals(LocalDateTime(2027, 12, 17, 13, 8), SunnahTimes(dec16).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+    val sep13 = PrayerTimes(coordinates, DateComponents(2027, 9, 13), params)
+    assertEquals(LocalDateTime(2027, 9, 13, 13, 13), SunnahTimes(sep13).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+  }
+
+  @Test
+  fun testTransitNearestLocalNoonWhenBothAreAboutHalfADayAway() {
+    // Transits at September 13, 05:59:59 UTC and September 14, 05:59:38 UTC are both
+    // about 12 hours from local noon. The second is 23 seconds closer.
+    val zone = UtcOffset(hours = -6).asTimeZone()
+    val params = CalculationMethod.UMM_AL_QURA.parameters.copy(rounding = Rounding.NONE)
+    val p = PrayerTimes(Coordinates(0.0, 89.025, zone), DateComponents(2027, 9, 13), params)
+    assertEquals(LocalDateTime(2027, 9, 13, 23, 59, 38), p.dhuhr.toLocalDateTime(zone))
+  }
+
+  @Test
   fun testLongitudeMinus180WithoutTimeZoneIsWestOfDateLine() {
     val params = MUSLIM_WORLD_LEAGUE.parameters
     val date = DateComponents(2027, 11, 12)
