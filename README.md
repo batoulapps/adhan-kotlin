@@ -38,6 +38,12 @@ Create a `Coordinates` object with the latitude and longitude for the location y
 val coordinates = Coordinates(35.78056, -78.6389)
 ```
 
+You can also pass in the location's time zone. Without it, certain places near the international date line (such as the South Pacific Islands) may get either the previous or next day's times instead. Use the time zone of the location, not the device's.
+
+```kotlin
+val coordinates = Coordinates(-21.1368, -175.2011, TimeZone.of("Pacific/Tongatapu")) // Nuku'alofa
+```
+
 #### Date
 
 The date parameter passed in should be an instance of the `DateComponents` object. The year, month, and day values need to be populated. All other values will be ignored. The year, month and day values should be for the  local date that you want prayer times for. These date values are expected to be for the Gregorian calendar. There's also a convenience method for converting a `java.util.Date` to `DateComponents`.

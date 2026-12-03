@@ -28,7 +28,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -565,5 +568,99 @@ class PrayerTimesTest {
       val difference = (p.asr - Instant.parse(reference)).inWholeMilliseconds
       assertTrue(abs(difference) <= 5_000, "Asr on $date was ${difference}ms from the reference")
     }
+  }
+
+  @Test
+  fun testTimeZoneEastOfDateLine() {
+    // Nuku'alofa, Tonga keeps UTC+13 at 175°W
+    val tonga = UtcOffset(hours = 13).asTimeZone()
+    val coordinates = Coordinates(-21.1368, -175.2011, tonga)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 4, 33), p.fajr.toLocalDateTime(tonga))
+    assertEquals(LocalDateTime(2027, 11, 12, 12, 26), p.dhuhr.toLocalDateTime(tonga))
+    assertEquals(LocalDateTime(2027, 11, 12, 20, 12), p.isha.toLocalDateTime(tonga))
+  }
+
+  @Test
+  fun testTimeZoneWestOfDateLine() {
+    // Shemya, Alaska keeps UTC-10 at 174°E
+    val adak = UtcOffset(hours = -10).asTimeZone()
+    val coordinates = Coordinates(52.72, 174.11, adak)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 7, 41), p.fajr.toLocalDateTime(adak))
+    assertEquals(LocalDateTime(2027, 11, 12, 14, 9), p.dhuhr.toLocalDateTime(adak))
+    assertEquals(LocalDateTime(2027, 11, 12, 20, 27), p.isha.toLocalDateTime(adak))
+  }
+
+  @Test
+  fun testTimeZoneUnchangedWhenLongitudeGivesTheRightDay() {
+    // Pago Pago, American Samoa keeps UTC-11 at 170°W
+    val samoa = UtcOffset(hours = -11).asTimeZone()
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2027, 11, 12)
+    val withTimeZone = PrayerTimes(Coordinates(-14.28, -170.7, samoa), date, params)
+    val withoutTimeZone = PrayerTimes(Coordinates(-14.28, -170.7), date, params)
+    assertEquals(withoutTimeZone.dhuhr, withTimeZone.dhuhr)
+    assertEquals(LocalDateTime(2027, 11, 12, 12, 8), withTimeZone.dhuhr.toLocalDateTime(samoa))
+  }
+
+  @Test
+  fun testTimeZoneFarFromSolarTimeKeepsTheRequestedDate() {
+    // Solar noon at 179°E is just before midnight UTC
+    val coordinates = Coordinates(0.0, 179.0, TimeZone.UTC)
+    val p = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
+    assertEquals(LocalDateTime(2027, 11, 12, 23, 49), p.dhuhr.toLocalDateTime(TimeZone.UTC))
+  }
+
+  @Test
+  fun testNextDayWhenTimeZoneIsFarFromSolarTime() {
+    // Solar noon is about 12 hours from local noon, so the transit nearest local noon
+    // could be on either side of it. The next day should still be the next transit.
+    val coordinates = Coordinates(0.0, 179.0, TimeZone.UTC)
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val dec16 = PrayerTimes(coordinates, DateComponents(2027, 12, 16), params)
+    assertEquals(LocalDateTime(2027, 12, 17, 13, 8), SunnahTimes(dec16).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+    val dec17 = PrayerTimes(coordinates, DateComponents(2027, 12, 17), params)
+    assertEquals(LocalDateTime(2027, 12, 18, 13, 9), SunnahTimes(dec17).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+    val sep13 = PrayerTimes(coordinates, DateComponents(2027, 9, 13), params)
+    assertEquals(LocalDateTime(2027, 9, 13, 13, 13), SunnahTimes(sep13).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+  }
+
+  @Test
+  fun testTransitNearestLocalNoonWhenBothAreAboutHalfADayAway() {
+    // Transits at September 13, 05:59:59 UTC and September 14, 05:59:38 UTC are both
+    // about 12 hours from local noon. The second is 23 seconds closer.
+    val zone = UtcOffset(hours = -6).asTimeZone()
+    val params = CalculationMethod.UMM_AL_QURA.parameters.copy(rounding = Rounding.NONE)
+    val p = PrayerTimes(Coordinates(0.0, 89.025, zone), DateComponents(2027, 9, 13), params)
+    assertEquals(LocalDateTime(2027, 9, 13, 23, 59, 38), p.dhuhr.toLocalDateTime(zone))
+  }
+
+  @Test
+  fun testLongitudeMinus180WithoutTimeZoneIsWestOfDateLine() {
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2027, 11, 12)
+    val minus180 = PrayerTimes(Coordinates(0.0, -180.0), date, params)
+    val minus179 = PrayerTimes(Coordinates(0.0, -179.999), date, params)
+    assertEquals(minus179.dhuhr, minus180.dhuhr)
+    assertEquals(
+      LocalDateTime(2027, 11, 12, 11, 45),
+      minus180.dhuhr.toLocalDateTime(UtcOffset(hours = -12).asTimeZone())
+    )
+  }
+
+  @Test
+  fun testTimeZoneWithMidnightDaylightSavingChange() {
+    // Havana moved its clocks from 00:00 to 01:00 on March 8, 2026
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2026, 3, 8)
+    val withTimeZone = PrayerTimes(Coordinates(23.1136, -82.3666, TimeZone.of("America/Havana")), date, params)
+    val withoutTimeZone = PrayerTimes(Coordinates(23.1136, -82.3666), date, params)
+    assertEquals(withoutTimeZone.fajr, withTimeZone.fajr)
+    assertEquals(withoutTimeZone.sunrise, withTimeZone.sunrise)
+    assertEquals(withoutTimeZone.dhuhr, withTimeZone.dhuhr)
+    assertEquals(withoutTimeZone.asr, withTimeZone.asr)
+    assertEquals(withoutTimeZone.maghrib, withTimeZone.maghrib)
+    assertEquals(withoutTimeZone.isha, withTimeZone.isha)
   }
 }

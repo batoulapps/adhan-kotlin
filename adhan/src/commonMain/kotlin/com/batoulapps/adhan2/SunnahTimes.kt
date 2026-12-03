@@ -1,10 +1,8 @@
 package com.batoulapps.adhan2
 
-import com.batoulapps.adhan2.data.CalendarUtil
 import com.batoulapps.adhan2.data.CalendarUtil.add
 import com.batoulapps.adhan2.data.CalendarUtil.roundedMinute
 import com.batoulapps.adhan2.data.CalendarUtil.toUtcInstant
-import com.batoulapps.adhan2.data.DateComponents
 import kotlinx.datetime.DateTimeUnit
 import kotlin.time.Instant
 
@@ -17,9 +15,9 @@ class SunnahTimes(prayerTimes: PrayerTimes) {
   val lastThirdOfTheNight: Instant
 
   init {
-    val currentPrayerTimesDate = CalendarUtil.resolveTime(prayerTimes.dateComponents)
-    val tomorrowPrayerTimesDate = add(currentPrayerTimesDate, 1, DateTimeUnit.DAY)
-    val tomorrowPrayerTimes = prayerTimes.copy(dateComponents = DateComponents.fromLocalDateTime(tomorrowPrayerTimesDate))
+    val tomorrowPrayerTimes = PrayerTimes.computeForDay(
+      prayerTimes.solarDay.next(), prayerTimes.coordinates, prayerTimes.calculationParameters
+    )
 
     val nightDurationInSeconds =
       (tomorrowPrayerTimes.fajr.toEpochMilliseconds() -
