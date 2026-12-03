@@ -38,7 +38,7 @@ Create a `Coordinates` object with the latitude and longitude for the location y
 val coordinates = Coordinates(35.78056, -78.6389)
 ```
 
-You can also pass in the location's time zone. Without it, certain places near the international date line (South Pacific Islands) may get either the previous or next day's times instead. Use the time zone of the location, not the device's.
+You can also pass in the location's time zone. Without it, certain places near the international date line (such as the South Pacific Islands) may get either the previous or next day's times instead. Use the time zone of the location, not the device's.
 
 ```kotlin
 val coordinates = Coordinates(-21.1368, -175.2011, TimeZone.of("Pacific/Tongatapu")) // Nuku'alofa

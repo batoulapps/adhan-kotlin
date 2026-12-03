@@ -208,7 +208,7 @@ internal object Astronomical {
     L: Double,
     Θ0: Double,
     α2: Double,
-    expectedTransit: Double = normalizeWithBound((12.0 - L / 15.0) / 24.0, 1.0)
+    expectedTransit: Double = (12.0 - L / 15.0) / 24.0
   ): Double {
     /* Equation from page Astronomical Algorithms 102 */
     val Lw = L * -1

@@ -25,7 +25,6 @@ import com.batoulapps.adhan2.internal.CalendricalHelper.julianCentury
 import com.batoulapps.adhan2.internal.CalendricalHelper.julianDay
 import com.batoulapps.adhan2.internal.DoubleUtil.unwindAngle
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.UtcOffset
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong

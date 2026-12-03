@@ -7,7 +7,6 @@ import com.batoulapps.adhan2.internal.Astronomical.approximateTransit
 import com.batoulapps.adhan2.internal.Astronomical.correctedHourAngle
 import com.batoulapps.adhan2.internal.Astronomical.correctedTransit
 import com.batoulapps.adhan2.internal.Astronomical.interpolate
-import com.batoulapps.adhan2.data.TimeComponents
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -106,10 +105,6 @@ internal class SolarTime private constructor(
 
   /** The local date of this solar day, used for seasonal adjustments */
   val localDate: LocalDate get() = expectedTransit.toLocalDateTime(zone(observer)).date
-
-  /** Converts hours from this class to a UTC date and time */
-  fun dateTime(hours: Double): LocalDateTime? =
-    TimeComponents.fromDouble(hours)?.dateComponents(baseDate)
 
   fun timeForSolarAngle(angle: Double, afterTransit: Boolean): Double {
     return correctedHourAngle(

@@ -618,9 +618,10 @@ class PrayerTimesTest {
     // could be on either side of it. The next day should still be the next transit.
     val coordinates = Coordinates(0.0, 179.0, TimeZone.UTC)
     val params = MUSLIM_WORLD_LEAGUE.parameters
-    PrayerTimes(coordinates, DateComponents(2027, 12, 17), params)
     val dec16 = PrayerTimes(coordinates, DateComponents(2027, 12, 16), params)
     assertEquals(LocalDateTime(2027, 12, 17, 13, 8), SunnahTimes(dec16).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
+    val dec17 = PrayerTimes(coordinates, DateComponents(2027, 12, 17), params)
+    assertEquals(LocalDateTime(2027, 12, 18, 13, 9), SunnahTimes(dec17).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
     val sep13 = PrayerTimes(coordinates, DateComponents(2027, 9, 13), params)
     assertEquals(LocalDateTime(2027, 9, 13, 13, 13), SunnahTimes(sep13).lastThirdOfTheNight.toLocalDateTime(TimeZone.UTC))
   }

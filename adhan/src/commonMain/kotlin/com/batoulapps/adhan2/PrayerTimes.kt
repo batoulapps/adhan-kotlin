@@ -118,19 +118,14 @@ data class PrayerTimes(
       val dayOfYear: Int = solarTime.localDate.dayOfYear
       val year: Int = solarTime.localDate.year
 
-      var timeComponents = TimeComponents.fromDouble(solarTime.transit)
-      val transit = timeComponents?.dateComponents(solarTime.baseDate)
-
-      timeComponents = TimeComponents.fromDouble(solarTime.sunrise)
-      val sunriseComponents = timeComponents?.dateComponents(solarTime.baseDate)
-
-      timeComponents = TimeComponents.fromDouble(solarTime.sunset)
-      val sunsetComponents = timeComponents?.dateComponents(solarTime.baseDate)
+      val transit = toDateTime(solarTime.transit, solarTime.baseDate)
+      val sunriseComponents = toDateTime(solarTime.sunrise, solarTime.baseDate)
+      val sunsetComponents = toDateTime(solarTime.sunset, solarTime.baseDate)
 
       val tomorrowSolarTime = solarTime.next()
-      val tomorrowSunriseComponents = TimeComponents.fromDouble(tomorrowSolarTime.sunrise)
+      val tomorrowSunrise = toDateTime(tomorrowSolarTime.sunrise, tomorrowSolarTime.baseDate)
 
-      if (transit == null || sunriseComponents == null || sunsetComponents == null || tomorrowSunriseComponents == null) {
+      if (transit == null || sunriseComponents == null || sunsetComponents == null || tomorrowSunrise == null) {
         tempSunrise = null
         tempDhuhr = null
         tempAsr = null
@@ -139,24 +134,19 @@ data class PrayerTimes(
         tempDhuhr = transit
         tempSunrise = sunriseComponents
         tempMaghrib = sunsetComponents
-        timeComponents = TimeComponents.fromDouble(
-          solarTime.afternoon(calculationParameters.madhab.shadowLength)
+        tempAsr = toDateTime(
+          solarTime.afternoon(calculationParameters.madhab.shadowLength),
+          solarTime.baseDate
         )
 
-        if (timeComponents != null) {
-          tempAsr = timeComponents.dateComponents(solarTime.baseDate)
-        }
-
         // get night length
-        val tomorrowSunrise = tomorrowSunriseComponents.dateComponents(tomorrowSolarTime.baseDate)
         val night = tomorrowSunrise.toInstant(TimeZone.UTC).toEpochMilliseconds() -
             sunsetComponents.toInstant(TimeZone.UTC).toEpochMilliseconds()
 
-        timeComponents = TimeComponents.fromDouble(
-          solarTime.timeForSolarAngle(-calculationParameters.fajrAngle, false))
-        if (timeComponents != null) {
-          tempFajr = timeComponents.dateComponents(solarTime.baseDate)
-        }
+        tempFajr = toDateTime(
+          solarTime.timeForSolarAngle(-calculationParameters.fajrAngle, false),
+          solarTime.baseDate
+        )
 
         // special case for moonsighting committee at or above latitude 55
         if (calculationParameters.method === CalculationMethod.MOON_SIGHTING_COMMITTEE &&
@@ -193,12 +183,10 @@ data class PrayerTimes(
         if (calculationParameters.ishaInterval > 0) {
           tempIsha = add(tempMaghrib, calculationParameters.ishaInterval * 60, DateTimeUnit.SECOND)
         } else {
-          timeComponents = TimeComponents.fromDouble(
-            solarTime.timeForSolarAngle(-calculationParameters.ishaAngle, true)
+          tempIsha = toDateTime(
+            solarTime.timeForSolarAngle(-calculationParameters.ishaAngle, true),
+            solarTime.baseDate
           )
-          if (timeComponents != null) {
-            tempIsha = timeComponents.dateComponents(solarTime.baseDate)
-          }
 
           // special case for moonsighting committee at or above latitude 55
           if (calculationParameters.method === CalculationMethod.MOON_SIGHTING_COMMITTEE &&
@@ -292,6 +280,9 @@ data class PrayerTimes(
         return DayTimes(fajr, sunrise, dhuhr, asr, maghrib, isha)
       }
     }
+
+    private fun toDateTime(hours: Double, baseDate: DateComponents): LocalDateTime? =
+      TimeComponents.fromDouble(hours)?.dateComponents(baseDate)
 
     private fun LocalDateTime.before(other: LocalDateTime): Boolean {
       return toInstant(TimeZone.UTC).toEpochMilliseconds() <
