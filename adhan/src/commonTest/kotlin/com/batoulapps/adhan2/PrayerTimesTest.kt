@@ -283,6 +283,41 @@ class PrayerTimesTest {
   }
 
   @Test
+  fun testNonFiniteLongitudes() {
+    for (longitude in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+      assertFailsWith<IllegalArgumentException> { Coordinates(0.0, longitude) }
+    }
+  }
+
+  @Test
+  fun testWrappedLongitudes() {
+    val cases = listOf(
+      181.0 to -179.0, -181.0 to 179.0, -190.0 to 170.0, 200.0 to -160.0,
+      360.0 to 0.0, -720.0 to 0.0, 540.0 to 180.0, -540.0 to -180.0,
+      1080.25 to 0.25
+    )
+    val date = DateComponents(2027, 11, 12)
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    for ((input, normalized) in cases) {
+      for (zone in listOf(null, UtcOffset(hours = 12).asTimeZone())) {
+        val wrapped = Coordinates(0.0, input, zone)
+        val canonical = Coordinates(0.0, normalized, zone)
+        assertEquals(normalized, wrapped.longitude)
+        assertEquals(Qibla(canonical).direction, Qibla(wrapped).direction)
+        val actual = PrayerTimes(wrapped, date, params)
+        val expected = PrayerTimes(canonical, date, params)
+        for (prayer in listOf(FAJR, SUNRISE, DHUHR, ASR, MAGHRIB, ISHA)) {
+          assertEquals(expected.timeForPrayer(prayer), actual.timeForPrayer(prayer))
+        }
+        val expectedNight = SunnahTimes(expected)
+        val actualNight = SunnahTimes(actual)
+        assertEquals(expectedNight.middleOfTheNight, actualNight.middleOfTheNight)
+        assertEquals(expectedNight.lastThirdOfTheNight, actualNight.lastThirdOfTheNight)
+      }
+    }
+  }
+
+  @Test
   fun testExtremeLocation() {
     assertFailsWith<IllegalStateException> {
       val date = DateComponents(2018, 1, 1)
@@ -634,6 +669,26 @@ class PrayerTimesTest {
     val params = CalculationMethod.UMM_AL_QURA.parameters.copy(rounding = Rounding.NONE)
     val p = PrayerTimes(Coordinates(0.0, 89.025, zone), DateComponents(2027, 9, 13), params)
     assertEquals(LocalDateTime(2027, 9, 13, 23, 59, 38), p.dhuhr.toLocalDateTime(zone))
+  }
+
+  @Test
+  fun testDateLineLongitudesAgreeWithExplicitTimeZone() {
+    val params = MUSLIM_WORLD_LEAGUE.parameters
+    val date = DateComponents(2027, 11, 12)
+    fun times(longitude: Double, zone: TimeZone? = null) =
+      PrayerTimes(Coordinates(0.0, longitude, zone), date, params)
+
+    val east = times(180.0)
+    val west = times(-180.0)
+    assertTrue((west.dhuhr - east.dhuhr).inWholeHours >= 23)
+
+    val zone = UtcOffset(hours = 12).asTimeZone()
+    val eastWithZone = times(180.0, zone)
+    val westWithZone = times(-180.0, zone)
+    for (prayer in listOf(FAJR, SUNRISE, DHUHR, ASR, MAGHRIB, ISHA)) {
+      assertEquals(east.timeForPrayer(prayer), eastWithZone.timeForPrayer(prayer))
+      assertEquals(east.timeForPrayer(prayer), westWithZone.timeForPrayer(prayer))
+    }
   }
 
   @Test
