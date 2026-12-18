@@ -1,6 +1,7 @@
 # Changelog
 
 ## development
+- normalize finite longitudes in `Coordinates` while preserving the sign at ±180°
 - fix `HighLatitudeRule.recommendedFor` to recommend `SEVENTH_OF_THE_NIGHT` for southern latitudes beyond 48°
 - add optional time zone to `Coordinates` for locations near the international date line
 - `SolarTime` is now internal
