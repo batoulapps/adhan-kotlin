@@ -33,7 +33,8 @@ enum class CalculationMethod {
 
   /**
    * The Gulf Region
-   * Uses Fajr and Isha angles of 18.2 degrees.
+   * Uses Fajr and Isha angles of 18.2 degrees, 3 minute offsets for sunrise, Dhuhr and Maghrib,
+   * and a 1 minute offset for Asr.
    */
   DUBAI,
 
@@ -106,7 +107,7 @@ enum class CalculationMethod {
       }
       DUBAI -> {
         CalculationParameters(fajrAngle = 18.2, ishaAngle = 18.2, method = this,
-          methodAdjustments = PrayerAdjustments(sunrise = -3, dhuhr = 3, maghrib = 3)
+          methodAdjustments = PrayerAdjustments(sunrise = -3, dhuhr = 3, asr = 1, maghrib = 3)
         )
       }
       MOON_SIGHTING_COMMITTEE -> {
