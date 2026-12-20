@@ -106,7 +106,7 @@ enum class CalculationMethod {
       }
       DUBAI -> {
         CalculationParameters(fajrAngle = 18.2, ishaAngle = 18.2, method = this,
-          methodAdjustments = PrayerAdjustments(sunrise = -3, dhuhr = 3, asr = 3, maghrib = 3)
+          methodAdjustments = PrayerAdjustments(sunrise = -3, dhuhr = 3, maghrib = 3)
         )
       }
       MOON_SIGHTING_COMMITTEE -> {
