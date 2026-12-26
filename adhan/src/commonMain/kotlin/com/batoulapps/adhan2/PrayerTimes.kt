@@ -148,9 +148,9 @@ data class PrayerTimes(
           solarTime.baseDate
         )
 
-        // special case for moonsighting committee at or above latitude 55
+        // special case for moonsighting committee at or beyond latitude 55, north or south
         if (calculationParameters.method === CalculationMethod.MOON_SIGHTING_COMMITTEE &&
-          coordinates.latitude >= 55
+          abs(coordinates.latitude) >= 55
         ) {
           tempFajr = add(
             sunriseComponents, -1 * (night / 7000).toInt(), DateTimeUnit.SECOND
@@ -188,9 +188,9 @@ data class PrayerTimes(
             solarTime.baseDate
           )
 
-          // special case for moonsighting committee at or above latitude 55
+          // special case for moonsighting committee at or beyond latitude 55, north or south
           if (calculationParameters.method === CalculationMethod.MOON_SIGHTING_COMMITTEE &&
-            coordinates.latitude >= 55
+            abs(coordinates.latitude) >= 55
           ) {
             val nightFraction = night / 7000
             tempIsha = add(sunsetComponents, nightFraction.toInt(), DateTimeUnit.SECOND)

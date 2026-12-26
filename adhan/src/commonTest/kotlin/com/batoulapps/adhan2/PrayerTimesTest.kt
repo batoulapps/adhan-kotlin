@@ -177,6 +177,25 @@ class PrayerTimesTest {
   }
 
   @Test
+  fun testMoonsightingMethodHighLatBothHemispheres() {
+    val date = DateComponents(2026, 12, 1)
+    val parameters = MOON_SIGHTING_COMMITTEE.parameters
+
+    val south = PrayerTimes(Coordinates(-58.0, 0.0), date, parameters)
+    assertEquals("02:06 AM", stringifyAtTimezone(south.fajr, "UTC"))
+    assertEquals("09:33 PM", stringifyAtTimezone(south.isha, "UTC"))
+
+    // exactly 55 degrees uses a seventh of the night, the same as just beyond it
+    for (sign in listOf(1, -1)) {
+      val (atLimit, beyond) = listOf(55.0, 55.001).map { latitude ->
+        val prayerTimes = PrayerTimes(Coordinates(sign * latitude, 0.0), date, parameters)
+        prayerTimes.sunrise - prayerTimes.fajr
+      }
+      assertTrue(abs((atLimit - beyond).inWholeSeconds) <= 60)
+    }
+  }
+
+  @Test
   fun testDiyanet() {
     // values from https://namazvakitleri.diyanet.gov.tr/en-US/9541/prayer-time-for-istanbul
     val date = DateComponents(2020, 4, 16)
