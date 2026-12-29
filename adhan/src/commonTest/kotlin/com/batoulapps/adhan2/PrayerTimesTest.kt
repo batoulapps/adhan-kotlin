@@ -718,4 +718,57 @@ class PrayerTimesTest {
     assertEquals(withoutTimeZone.maghrib, withTimeZone.maghrib)
     assertEquals(withoutTimeZone.isha, withTimeZone.isha)
   }
+
+  @Test
+  fun testMaghribAngle() {
+    val coordinates = Coordinates(-6.2088, 106.8456)
+    val date = DateComponents(2026, 6, 21)
+    val params = CalculationParameters(fajrAngle = 20.0, ishaAngle = 18.0, rounding = Rounding.NONE)
+    val sunset = PrayerTimes(coordinates, date, params)
+    val angle = PrayerTimes(coordinates, date, params.copy(maghribAngle = 4.5))
+
+    // From 0.833° to 4.5° below the horizon, the sun needs about 16 minutes here
+    assertEquals(16.0, (angle.maghrib - sunset.maghrib).inWholeSeconds / 60.0, 0.5)
+    for (prayer in listOf(FAJR, SUNRISE, DHUHR, ASR, ISHA)) {
+      assertEquals(sunset.timeForPrayer(prayer), angle.timeForPrayer(prayer))
+    }
+  }
+
+  @Test
+  fun testMaghribAngleAppliedBeforeAdjustments() {
+    val coordinates = Coordinates(-6.2088, 106.8456)
+    val date = DateComponents(2026, 6, 21)
+    val params = CalculationParameters(
+      fajrAngle = 20.0, ishaAngle = 18.0, maghribAngle = 1.0, rounding = Rounding.NONE
+    )
+    val times = PrayerTimes(coordinates, date, params)
+    val adjusted = PrayerTimes(
+      coordinates, date, params.copy(
+        prayerAdjustments = PrayerAdjustments(maghrib = 3),
+        methodAdjustments = PrayerAdjustments(maghrib = 2)
+      )
+    )
+    assertEquals(5, (adjusted.maghrib - times.maghrib).inWholeMinutes)
+  }
+
+  @Test
+  fun testMaghribAngleFallsBackToSunset() {
+    val jakarta = Coordinates(-6.2088, 106.8456)
+    val date = DateComponents(2026, 6, 21)
+    val params = CalculationParameters(fajrAngle = 20.0, ishaAngle = 18.0, rounding = Rounding.NONE)
+    val sunset = PrayerTimes(jakarta, date, params).maghrib
+
+    // before sunset, which is at 0.833°
+    assertEquals(sunset, PrayerTimes(jakarta, date, params.copy(maghribAngle = 0.5)).maghrib)
+    // at isha and after it
+    assertEquals(sunset, PrayerTimes(jakarta, date, params.copy(maghribAngle = 18.0)).maghrib)
+    assertEquals(sunset, PrayerTimes(jakarta, date, params.copy(maghribAngle = 19.0)).maghrib)
+
+    // the sun only gets about 6.6° below the horizon at 60°N in June
+    val helsinki = Coordinates(60.0, 25.0)
+    assertEquals(
+      PrayerTimes(helsinki, date, params).maghrib,
+      PrayerTimes(helsinki, date, params.copy(maghribAngle = 10.0)).maghrib
+    )
+  }
 }

@@ -70,6 +70,26 @@ enum class CalculationMethod {
   SINGAPORE,
 
   /**
+   * Jabatan Kemajuan Islam Malaysia (JAKIM)
+   * Uses a Fajr angle of 18 and an Isha angle of 18, a 1 minute offset for Dhuhr, and moves
+   * sunrise 1 minute earlier. Use [MALAYSIA_KELANTAN] in the state of Kelantan.
+   */
+  MALAYSIA,
+
+  /**
+   * Kelantan, Malaysia
+   * Same as [MALAYSIA] except for an Isha angle of 17
+   */
+  MALAYSIA_KELANTAN,
+
+  /**
+   * Kementerian Agama Republik Indonesia (Kemenag)
+   * Uses a Fajr angle of 20, a Maghrib angle of 1 and an Isha angle of 18. Applies a 2 minute
+   * safety margin, with additional adjustments for sunrise and Dhuhr.
+   */
+  INDONESIA,
+
+  /**
    * Diyanet İşleri Başkanlığı, Turkey
    * Uses a Fajr angle of 18 and an Isha angle of 17
    */
@@ -129,6 +149,28 @@ enum class CalculationMethod {
       SINGAPORE -> {
         CalculationParameters(fajrAngle = 20.0, ishaAngle = 18.0, method = this,
           methodAdjustments = PrayerAdjustments(dhuhr = 1),
+          rounding = Rounding.UP
+        )
+      }
+      MALAYSIA -> {
+        CalculationParameters(fajrAngle = 18.0, ishaAngle = 18.0, method = this,
+          methodAdjustments = PrayerAdjustments(sunrise = -1, dhuhr = 1),
+          rounding = Rounding.UP
+        )
+      }
+      MALAYSIA_KELANTAN -> {
+        CalculationParameters(fajrAngle = 18.0, ishaAngle = 17.0, method = this,
+          methodAdjustments = PrayerAdjustments(sunrise = -1, dhuhr = 1),
+          rounding = Rounding.UP
+        )
+      }
+      INDONESIA -> {
+        // the sunrise offset is Kemenag's 2 minute margin plus 2 minutes to approximate
+        // differences in rounding and sunrise angle
+        CalculationParameters(fajrAngle = 20.0, maghribAngle = 1.0, ishaAngle = 18.0, method = this,
+          methodAdjustments = PrayerAdjustments(
+            fajr = 2, sunrise = -4, dhuhr = 3, asr = 2, maghrib = 2, isha = 2
+          ),
           rounding = Rounding.UP
         )
       }

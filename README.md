@@ -68,6 +68,7 @@ val params = CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
 | `method`    | CalculationMethod name |
 | `fajrAngle` | Angle of the sun used to calculate Fajr |
 | `ishaAngle` | Angle of the sun used to calculate Isha |
+| `maghribAngle` | Angle of the sun used to calculate Maghrib (if not set, Maghrib is at sunset) |
 | `ishaInterval` | Minutes after Maghrib (if set, the time for Isha will be Maghrib plus ishaInterval) |
 | `madhab` | Value from the Madhab object, used to calculate Asr |
 | `highLatitudeRule` | Value from the HighLatitudeRule object, used to set a minimum time for Fajr and a max time for Isha |
@@ -86,9 +87,16 @@ val params = CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
 | `KUWAIT` | Method used by the country of Kuwait. Fajr angle: 18, Isha angle: 17.5 |
 | `MOON_SIGHTING_COMMITTEE` | Moonsighting Committee. Fajr angle: 18, Isha angle: 18. Also uses seasonal adjustment values. |
 | `SINGAPORE` | Method used by Singapore. Fajr angle: 20, Isha angle: 18. |
+| `MALAYSIA` | Jabatan Kemajuan Islam Malaysia (JAKIM). Fajr angle: 18, Isha angle: 18. Adds 1 minute to Dhuhr and moves sunrise 1 minute earlier. |
+| `MALAYSIA_KELANTAN` | For the Malaysian state of Kelantan. Same as `MALAYSIA` except for an Isha angle of 17. |
+| `INDONESIA` | Kementerian Agama Republik Indonesia (Kemenag). Fajr angle: 20, Maghrib angle: 1, Isha angle: 18. Applies a 2 minute safety margin with additional adjustments for sunrise and Dhuhr. |
 | `NORTH_AMERICA` | Referred to as the ISNA method. This method is included for completeness but is not recommended. Fajr angle: 15, Isha angle: 15 |
 | `TURKEY` | Method used by Turkey (Diyanet approximation). Fajr angle: 18, Isha angle: 17 |
 | `OTHER` | Fajr angle: 0, Isha angle: 0. This is the default value for `method` when initializing a `CalculationParameters` object. |
+
+If you previously used `SINGAPORE` for Malaysia or Indonesia, switch to `MALAYSIA_KELANTAN` in Kelantan, `MALAYSIA` elsewhere in Malaysia, or `INDONESIA` in Indonesia. The `SINGAPORE` calculation is unchanged. Update any exhaustive `when` over `CalculationMethod` to handle the three new values.
+
+Both Malaysian methods calculate times at the coordinates you supply. JAKIM publishes times for entire zones using designated reference points, which can differ. For exact agreement with a zone's timetable, use [JAKIM's e-Solat schedule](https://www.e-solat.gov.my/).
 
 **Madhab**
 

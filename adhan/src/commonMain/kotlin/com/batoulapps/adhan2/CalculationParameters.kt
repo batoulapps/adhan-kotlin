@@ -39,7 +39,10 @@ data class CalculationParameters(
   val rounding: Rounding = Rounding.NEAREST,
 
   // Twilight in the sky
-  val shafaq: Shafaq = Shafaq.GENERAL
+  val shafaq: Shafaq = Shafaq.GENERAL,
+
+  // The angle of the sun used to calculate maghrib (if null, maghrib is at sunset)
+  val maghribAngle: Double? = null
 ) {
 
   data class NightPortions(val fajr: Double, val isha: Double)
