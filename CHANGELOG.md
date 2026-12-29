@@ -5,6 +5,7 @@
 - fix `HighLatitudeRule.recommendedFor` to recommend `SEVENTH_OF_THE_NIGHT` for southern latitudes beyond 48°
 - add optional time zone to `Coordinates` for locations near the international date line
 - `SolarTime` is now internal
+- reject Sunnah times when Maghrib is at or after the following Fajr
 
 ## version 0.0.7
 - fix for an edge case around international date line (thanks @z3bi)

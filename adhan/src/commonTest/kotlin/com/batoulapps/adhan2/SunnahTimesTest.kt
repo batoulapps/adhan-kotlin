@@ -20,7 +20,10 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class SunnahTimesTest {
@@ -200,6 +203,64 @@ class SunnahTimesTest {
     val prayerTimes = PrayerTimes(coordinates, DateComponents(2027, 11, 12), MUSLIM_WORLD_LEAGUE.parameters)
     val sunnahTimes = SunnahTimes(prayerTimes)
     assertEquals(LocalDateTime(2027, 11, 12, 23, 45), sunnahTimes.middleOfTheNight.toLocalDateTime(tonga))
+  }
+
+  @Test
+  fun testSunnahTimesPositiveNightAtHighLatitude() {
+    val (today, tomorrow) = highLatitudePrayers(0)
+    val sunnahTimes = SunnahTimes(today)
+
+    assertTrue(today.maghrib < sunnahTimes.middleOfTheNight)
+    assertTrue(sunnahTimes.middleOfTheNight < sunnahTimes.lastThirdOfTheNight)
+    assertTrue(sunnahTimes.lastThirdOfTheNight < tomorrow.fajr)
+  }
+
+  @Test
+  fun testSunnahTimesShortPositiveNight() {
+    val (today, tomorrow) = adjustedHighLatitudeNight(1)
+    val sunnahTimes = SunnahTimes(today)
+
+    // Both computed instants round to Fajr, but the input night is positive.
+    assertEquals(tomorrow.fajr, sunnahTimes.middleOfTheNight)
+    assertEquals(tomorrow.fajr, sunnahTimes.lastThirdOfTheNight)
+  }
+
+  @Test
+  fun testSunnahTimesRejectEqualEndpoints() {
+    val (today, _) = adjustedHighLatitudeNight(0)
+
+    assertFailsWith<IllegalStateException> { SunnahTimes(today) }
+  }
+
+  @Test
+  fun testSunnahTimesRejectReversedEndpoints() {
+    val (today, _) = adjustedHighLatitudeNight(-6)
+
+    assertFailsWith<IllegalStateException> { SunnahTimes(today) }
+  }
+
+  private fun highLatitudePrayers(adjustment: Int): Pair<PrayerTimes, PrayerTimes> {
+    val coordinates = Coordinates(66.0, 0.0, TimeZone.UTC)
+    val params = MUSLIM_WORLD_LEAGUE.parameters.copy(
+      highLatitudeRule = SEVENTH_OF_THE_NIGHT,
+      rounding = Rounding.NEAREST,
+      prayerAdjustments = PrayerAdjustments(maghrib = adjustment, isha = adjustment)
+    )
+    return Pair(
+      PrayerTimes(coordinates, DateComponents(2027, 6, 9), params),
+      PrayerTimes(coordinates, DateComponents(2027, 6, 10), params)
+    )
+  }
+
+  private fun adjustedHighLatitudeNight(minutesUntilFajr: Int): Pair<PrayerTimes, PrayerTimes> {
+    val (today, tomorrow) = highLatitudePrayers(0)
+    val nightMinutes = (tomorrow.fajr - today.maghrib).inWholeMinutes.toInt()
+    assertTrue(nightMinutes > 1)
+
+    // Move both evening prayers equally so their relative order is unchanged.
+    val adjusted = highLatitudePrayers(nightMinutes - minutesUntilFajr)
+    assertEquals(minutesUntilFajr.minutes, adjusted.second.fajr - adjusted.first.maghrib)
+    return adjusted
   }
 
   private fun stringifyAtTimezone(time: Instant, zoneId: String): String {

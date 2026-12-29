@@ -6,6 +6,11 @@ import com.batoulapps.adhan2.data.CalendarUtil.toUtcInstant
 import kotlinx.datetime.DateTimeUnit
 import kotlin.time.Instant
 
+/**
+ * Calculates the midpoint and start of the last third between Maghrib and the following Fajr.
+ * @throws IllegalStateException if the following day's prayer times cannot be computed or
+ * Fajr is not later than Maghrib.
+ */
 class SunnahTimes(prayerTimes: PrayerTimes) {
   /* The midpoint between Maghrib and Fajr */
   val middleOfTheNight: Instant
@@ -18,6 +23,10 @@ class SunnahTimes(prayerTimes: PrayerTimes) {
     val tomorrowPrayerTimes = PrayerTimes.computeForDay(
       prayerTimes.solarDay.next(), prayerTimes.coordinates, prayerTimes.calculationParameters
     )
+
+    check(tomorrowPrayerTimes.fajr > prayerTimes.maghrib) {
+      "The following Fajr must be later than Maghrib"
+    }
 
     val nightDurationInSeconds =
       (tomorrowPrayerTimes.fajr.toEpochMilliseconds() -
