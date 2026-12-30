@@ -2,8 +2,11 @@ package com.batoulapps.adhan2
 
 import com.batoulapps.adhan2.CalculationMethod.DUBAI
 import com.batoulapps.adhan2.CalculationMethod.EGYPTIAN
+import com.batoulapps.adhan2.CalculationMethod.INDONESIA
 import com.batoulapps.adhan2.CalculationMethod.KARACHI
 import com.batoulapps.adhan2.CalculationMethod.KUWAIT
+import com.batoulapps.adhan2.CalculationMethod.MALAYSIA
+import com.batoulapps.adhan2.CalculationMethod.MALAYSIA_KELANTAN
 import com.batoulapps.adhan2.CalculationMethod.MOON_SIGHTING_COMMITTEE
 import com.batoulapps.adhan2.CalculationMethod.MUSLIM_WORLD_LEAGUE
 import com.batoulapps.adhan2.CalculationMethod.NORTH_AMERICA
@@ -130,6 +133,9 @@ class TimingTest {
       "Kuwait" -> KUWAIT
       "Qatar" -> QATAR
       "Singapore" -> SINGAPORE
+      "Malaysia" -> MALAYSIA
+      "MalaysiaKelantan" -> MALAYSIA_KELANTAN
+      "Indonesia" -> INDONESIA
       "Turkey" -> TURKEY
       else -> OTHER
     }

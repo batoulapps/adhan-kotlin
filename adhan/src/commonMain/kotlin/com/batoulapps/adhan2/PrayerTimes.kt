@@ -113,7 +113,7 @@ data class PrayerTimes(
       val tempSunrise: LocalDateTime?
       val tempDhuhr: LocalDateTime?
       var tempAsr: LocalDateTime? = null
-      val tempMaghrib: LocalDateTime?
+      var tempMaghrib: LocalDateTime?
       var tempIsha: LocalDateTime? = null
       val dayOfYear: Int = solarTime.localDate.dayOfYear
       val year: Int = solarTime.localDate.year
@@ -208,6 +208,17 @@ data class PrayerTimes(
 
           if (tempIsha == null || !timesInOrder(tempMaghrib, tempIsha) || tempIsha.after(safeIsha)) {
             tempIsha = safeIsha
+          }
+        }
+
+        // Maghrib at an angle, used only if it falls between sunset and isha
+        if (calculationParameters.maghribAngle != null) {
+          val angleMaghrib = toDateTime(
+            solarTime.timeForSolarAngle(-calculationParameters.maghribAngle, true),
+            solarTime.baseDate
+          )
+          if (angleMaghrib != null && angleMaghrib.after(sunsetComponents) && angleMaghrib.before(tempIsha)) {
+            tempMaghrib = angleMaghrib
           }
         }
       }
